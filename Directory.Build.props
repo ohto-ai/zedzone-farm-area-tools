@@ -1,0 +1,21 @@
+<Project>
+
+  <!-- Shared by every project under ZedMods.
+       GameRoot is an absolute path; override with -p:GameRoot=... if the game moves. -->
+  <PropertyGroup>
+    <GameRoot Condition="'$(GameRoot)' == ''">D:\SteamLibrary\steamapps\common\ZED ZONE\</GameRoot>
+    <BepInExCore>$(GameRoot)BepInEx\core\</BepInExCore>
+    <InteropDir>$(GameRoot)BepInEx\interop\</InteropDir>
+
+    <TargetFramework>net6.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <DebugType>portable</DebugType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <NoWarn>$(NoWarn);CS0436;CS1701;CS1702</NoWarn>
+  </PropertyGroup>
+
+</Project>
