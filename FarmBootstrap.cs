@@ -125,6 +125,7 @@ namespace ZedZone.FarmAreaTools
                 FarmHud.UpdateHud(area);
 
                 if (Plugin.FallbackHotkey.Value != KeyCode.None
+                    && !TypingGuard.ShouldSuppress(Plugin.FallbackHotkey.Value)
                     && Plugin.RawKeyDown(Plugin.FallbackHotkey.Value))
                 {
                     var r = FarmActions.Execute(area);
@@ -139,10 +140,15 @@ namespace ZedZone.FarmAreaTools
 
         private void HandleRangeKeys()
         {
-            bool plus = Plugin.RawKeyDown(Plugin.IncreaseKey.Value)
-                        || Plugin.RawKeyDown(KeyCode.KeypadPlus);
-            bool minus = Plugin.RawKeyDown(Plugin.DecreaseKey.Value)
-                         || Plugin.RawKeyDown(KeyCode.KeypadMinus);
+            // NLS 打字中时，会产生文字的 +/- 键不触发（防止在搜索框输入 - /= 误改范围）；小键盘键不受影响
+            bool plus = (!TypingGuard.ShouldSuppress(Plugin.IncreaseKey.Value)
+                         && Plugin.RawKeyDown(Plugin.IncreaseKey.Value))
+                        || (!TypingGuard.ShouldSuppress(KeyCode.KeypadPlus)
+                            && Plugin.RawKeyDown(KeyCode.KeypadPlus));
+            bool minus = (!TypingGuard.ShouldSuppress(Plugin.DecreaseKey.Value)
+                          && Plugin.RawKeyDown(Plugin.DecreaseKey.Value))
+                         || (!TypingGuard.ShouldSuppress(KeyCode.KeypadMinus)
+                             && Plugin.RawKeyDown(KeyCode.KeypadMinus));
 
             if (plus)
             {

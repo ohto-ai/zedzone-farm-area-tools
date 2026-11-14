@@ -18,7 +18,7 @@ namespace ZedZone.FarmAreaTools
     /// 注意：游戏 1.0 农耕 API 未公开，FarmApi / FarmPatches / FarmProbe 的具体实现
     /// 需要在 Phase 0（interop 反编译 + 运行时探针）确认后补全。
     /// </summary>
-    [BepInPlugin("zedzone.farmareatools", "Farm Area Tools", "0.1.0")]
+    [BepInPlugin("zedzone.farmareatools", "Farm Area Tools", "0.1.1")]
     public class Plugin : BasePlugin
     {
         internal static new ManualLogSource Log;
