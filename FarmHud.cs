@@ -48,7 +48,7 @@ namespace ZedZone.FarmAreaTools
                 default: verb = "可操作"; break;
             }
 
-            string txt = "范围 " + area.Side + "×" + area.Side + " (+/-)"
+            string txt = "范围 " + area.Side + "×" + area.Side + "（+/- 调整 · R 执行）"
                          + "  ｜  手持：" + area.HeldLabel
                          + "  ｜  " + verb + " " + area.TargetCount;
             if (area.TargetCount > 0 && !area.HasMaterial)

@@ -101,15 +101,17 @@ namespace ZedZone.FarmAreaTools
 
         // ------------------------------------------------------------ 手持物分类
 
+        /// <summary>农具 = 原版 铁质柴刀（可配）：HoeItemId > 0 时按精确 id，否则按名字关键字匹配。</summary>
         public static bool IsHoe(ItemData item)
         {
             if (item == null) return false;
             try
             {
-                if (item.itemId == Plugin.HoeItemId.Value) return true;
+                if (Plugin.HoeItemId.Value > 0 && item.itemId == Plugin.HoeItemId.Value) return true;
+                var key = (Plugin.HoeItemName.Value ?? "").Trim();
+                if (key.Length == 0) return false;
                 var n = SafeItemName(item);
-                return n.IndexOf("锄头", StringComparison.OrdinalIgnoreCase) >= 0
-                       || string.Equals(n, "Hoe", StringComparison.OrdinalIgnoreCase);
+                return n.IndexOf(key, StringComparison.OrdinalIgnoreCase) >= 0;
             }
             catch { return false; }
         }

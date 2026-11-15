@@ -7,8 +7,8 @@ namespace ZedZone.FarmAreaTools
 {
     /// <summary>
     /// 农具范围操作的引导组件：
-    /// 维护范围大小（+/-）、扫描附近种植盆、刷新鼠标范围预览/HUD。
-    /// 实际动作由 FarmPatches 拦截原版 F 交互后调用 FarmActions。
+    /// 维护范围大小（+/-）、扫描附近种植盆、刷新鼠标范围预览/HUD；
+    /// 手持对应物品按 R（ActionKey，可配置）调用 FarmActions 执行范围动作。
     /// </summary>
     public class FarmBootstrap : MonoBehaviour
     {
@@ -16,7 +16,7 @@ namespace ZedZone.FarmAreaTools
         public FarmBootstrap() : base(ClassInjector.DerivedConstructorPointer<FarmBootstrap>())
             => ClassInjector.DerivedConstructorBody(this);
 
-        /// <summary>当前范围边长：1..5（供 FarmPatches/FarmPreview 读取）</summary>
+        /// <summary>当前范围边长：1..5（供 FarmActions/FarmPreview 读取）</summary>
         public static int AreaSize = 1;
 
         /// <summary>是否处于可操作的存档世界（供 Harmony 前缀判断）</summary>
@@ -124,9 +124,10 @@ namespace ZedZone.FarmAreaTools
                 else FarmPreview.Hide();
                 FarmHud.UpdateHud(area);
 
-                if (Plugin.FallbackHotkey.Value != KeyCode.None
-                    && !TypingGuard.ShouldSuppress(Plugin.FallbackHotkey.Value)
-                    && Plugin.RawKeyDown(Plugin.FallbackHotkey.Value))
+                // 手持对应物品按 R（可配置）直接执行范围动作；原版 F 单盆交互不受影响
+                if (Plugin.ActionKey.Value != KeyCode.None
+                    && !TypingGuard.ShouldSuppress(Plugin.ActionKey.Value)
+                    && Plugin.RawKeyDown(Plugin.ActionKey.Value))
                 {
                     var r = FarmActions.Execute(area);
                     FarmHud.ShowResult(r.Message);

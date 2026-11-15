@@ -3,7 +3,6 @@ using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
 using BepInEx.Unity.IL2CPP;
-using HarmonyLib;
 using Il2CppInterop.Runtime.Injection;
 using UnityEngine;
 using ISKey = UnityEngine.InputSystem.Key;
@@ -12,13 +11,11 @@ namespace ZedZone.FarmAreaTools
 {
     /// <summary>
     /// 农具范围操作：
-    /// 手持锄头 / 种子 / 含水容器 / 肥料，对种植盆按 F 时，把单盆操作扩展到鼠标为中心的
-    /// 1×1–5×5 区域；+ / - 调整范围。
-    ///
-    /// 注意：游戏 1.0 农耕 API 未公开，FarmApi / FarmPatches / FarmProbe 的具体实现
-    /// 需要在 Phase 0（interop 反编译 + 运行时探针）确认后补全。
+    /// 手持对应物品（农具=原版 铁质柴刀 / 种子 / 含水容器 / 肥料）对着种植盆按 R（可配置），
+    /// 把单盆操作扩展到鼠标为中心的 1×1–5×5 区域；+ / - 调整范围。
+    /// 不拦截原版 F 交互（原版单盆操作照常可用），也不新增任何游戏物品。
     /// </summary>
-    [BepInPlugin("zedzone.farmareatools", "Farm Area Tools", "0.1.1")]
+    [BepInPlugin("zedzone.farmareatools", "Farm Area Tools", "0.2.0")]
     public class Plugin : BasePlugin
     {
         internal static new ManualLogSource Log;
@@ -29,6 +26,8 @@ namespace ZedZone.FarmAreaTools
         internal static ConfigEntry<KeyCode> IncreaseKey;
         /// <summary>减小范围（默认 -）</summary>
         internal static ConfigEntry<KeyCode> DecreaseKey;
+        /// <summary>范围动作触发键（默认 R）：手持对应物品对着种植盆按下即执行</summary>
+        internal static ConfigEntry<KeyCode> ActionKey;
 
         internal static ConfigEntry<bool> ShowArea;
         internal static ConfigEntry<bool> ShowOutlines;
@@ -36,11 +35,12 @@ namespace ZedZone.FarmAreaTools
         internal static ConfigEntry<bool> AutoPullFromContainers;
         internal static ConfigEntry<float> ContainerRadius;
 
-        internal static ConfigEntry<bool> RequireHoe;
-        internal static ConfigEntry<KeyCode> FallbackHotkey;
+        /// <summary>视为"农具"的名字关键字（手持物品名包含即认定，不区分大小写）</summary>
+        internal static ConfigEntry<string> HoeItemName;
+        /// <summary>可选：按精确 itemId 认定农具，0 = 关闭（按名字匹配）</summary>
+        internal static ConfigEntry<int> HoeItemId;
 
         internal static ConfigEntry<bool> LogApiProbe;
-        internal static ConfigEntry<int> HoeItemId;
 
         /// <summary>补丁前捕获的原始键盘读取（仅 legacy 兜底）</summary>
         internal static Func<KeyCode, bool> RawGetKeyDown;
@@ -67,16 +67,16 @@ namespace ZedZone.FarmAreaTools
             ContainerRadius = Config.Bind("Materials", "ContainerRadius", 10f,
                 new ConfigDescription("附近容器搜索半径（米）。", new AcceptableValueRange<float>(2f, 40f)));
 
-            RequireHoe = Config.Bind("Harvest", "RequireHoe", true,
-                new ConfigDescription("范围收菜必须手持锄头。"));
+            ActionKey = Config.Bind("Hotkeys", "ActionKey", KeyCode.R,
+                new ConfigDescription("范围动作触发键：手持农具/种子/含水容器/肥料对着种植盆按下即执行。"));
 
-            FallbackHotkey = Config.Bind("Input", "FallbackHotkey", KeyCode.None,
-                new ConfigDescription("原生交互拦截失效时的兜底范围操作键；None = 关闭。"));
+            HoeItemName = Config.Bind("Harvest", "HoeItemName", "铁质柴刀",
+                new ConfigDescription("视为农具的原版物品名字关键字（手持物品名包含即认定，不区分大小写）。"));
+            HoeItemId = Config.Bind("Harvest", "HoeItemId", 0,
+                new ConfigDescription("可选：按精确 itemId 认定农具；0 = 关闭，按 HoeItemName 名字匹配。"));
 
             LogApiProbe = Config.Bind("Debug", "LogApiProbe", false,
-                new ConfigDescription("输出农耕 API 勘察日志（Phase 0 调试用）。"));
-            HoeItemId = Config.Bind("Debug", "HoeItemId", 780001,
-                new ConfigDescription("锄头数据 mod 的 runtimeId 覆盖值。"));
+                new ConfigDescription("输出农耕 API 勘察日志（调试用）。"));
 
             ClassInjector.RegisterTypeInIl2Cpp<FarmBootstrap>();
             var go = new GameObject("FarmAreaToolsBootstrap");
@@ -86,12 +86,10 @@ namespace ZedZone.FarmAreaTools
             // 补丁前捕获原始委托（仅 InputSystem 不可用时的兜底）
             RawGetKeyDown = k => Input.GetKeyDown(k);
 
-            var harmony = new Harmony("zedzone.farmareatools");
-            FarmPatches.Install(harmony);
-
             Log.LogInfo("FarmAreaTools: 就绪。范围=" + DefaultSize.Value
                         + "，增大=" + IncreaseKey.Value + "，减小=" + DecreaseKey.Value
-                        + "，锄头 ID=" + HoeItemId.Value);
+                        + "，动作键=" + ActionKey.Value
+                        + "，农具关键字=" + HoeItemName.Value);
         }
 
         /// <summary>读取按键（InputSystem 或 legacy 任一看到即可）。</summary>

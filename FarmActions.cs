@@ -20,13 +20,10 @@ namespace ZedZone.FarmAreaTools
     }
 
     /// <summary>
-    /// 四种范围动作。所有动作都调用游戏自己的原版方法，保留消耗/动画/技能/网络上报。
+    /// 四种范围动作。所有动作都直接调用游戏自己的原版方法，保留消耗/动画/技能。
     /// </summary>
     public static class FarmActions
     {
-        /// <summary>批量调用原版 Harvest 时置位，避免 Harmony 前缀递归。</summary>
-        public static bool BatchSuppressed;
-
         public static FarmActionResult Execute(FarmArea area)
         {
             if (area == null) return new FarmActionResult { Message = "没有范围目标" };
@@ -45,40 +42,32 @@ namespace ZedZone.FarmAreaTools
         public static FarmActionResult Harvest(FarmArea area)
         {
             var r = new FarmActionResult { Kind = "收获" };
-            BatchSuppressed = true;
-            try
+            foreach (var pot in area.Pots)
             {
-                foreach (var pot in area.Pots)
+                var info = FarmApi.GetHoverInfo(pot);
+                if (info == null) continue;
+                try
                 {
-                    var info = FarmApi.GetHoverInfo(pot);
-                    if (info == null) continue;
-                    try
-                    {
-                        if (info.state != TerrainObject_PlantingPot.PotHoverState.Mature) continue;
-                    }
-                    catch { continue; }
-
-                    int beforeCount = 0;
-                    try { beforeCount = info.harvestDone; } catch { }
-                    try
-                    {
-                        pot.Harvest(null);
-                        var after = FarmApi.GetHoverInfo(pot);
-                        bool changed = after == null
-                                       || after.state != TerrainObject_PlantingPot.PotHoverState.Mature
-                                       || after.harvestDone != beforeCount;
-                        if (changed) r.Success++; else r.Skipped++;
-                    }
-                    catch (Exception ex)
-                    {
-                        r.Failed++;
-                        FarmApi.LogOnce("Harvest", "范围收获失败: " + ex.Message);
-                    }
+                    if (info.state != TerrainObject_PlantingPot.PotHoverState.Mature) continue;
                 }
-            }
-            finally
-            {
-                BatchSuppressed = false;
+                catch { continue; }
+
+                int beforeCount = 0;
+                try { beforeCount = info.harvestDone; } catch { }
+                try
+                {
+                    pot.Harvest(null);
+                    var after = FarmApi.GetHoverInfo(pot);
+                    bool changed = after == null
+                                   || after.state != TerrainObject_PlantingPot.PotHoverState.Mature
+                                   || after.harvestDone != beforeCount;
+                    if (changed) r.Success++; else r.Skipped++;
+                }
+                catch (Exception ex)
+                {
+                    r.Failed++;
+                    FarmApi.LogOnce("Harvest", "范围收获失败: " + ex.Message);
+                }
             }
             if (!r.AnyAttempt) r.MissingReason = "范围内没有成熟作物";
             r.Message = BuildMessage(r);
