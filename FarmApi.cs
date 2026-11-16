@@ -88,6 +88,39 @@ namespace ZedZone.FarmAreaTools
             }
         }
 
+        /// <summary>
+        /// 武器槽（拔出的近战武器，铁质柴刀等）：游戏把武器与道具分两条路径，
+        /// 拿武器时 holdingItemData 为 null，武器在 pc.meleeWeapon 上（interop 元数据确认）。
+        /// 未拔出（收起/隐藏）时视为没有。
+        /// </summary>
+        public static ItemData WeaponHeldItem
+        {
+            get
+            {
+                try
+                {
+                    var pc = Player;
+                    var mw = pc != null ? pc.meleeWeapon : null;
+                    if (mw == null) return null;
+                    try { if (!mw.gameObject.activeInHierarchy) return null; } catch { }
+                    return mw.weaponData;
+                }
+                catch { return null; }
+            }
+        }
+
+        /// <summary>当前农耕场景下的手持物：道具槽优先；道具槽为空时看武器槽（农具）。</summary>
+        public static ItemData ActiveHeldItem
+        {
+            get
+            {
+                var prop = HeldItem;
+                if (prop != null) return prop;
+                var w = WeaponHeldItem;
+                return w != null && IsHoe(w) ? w : null;
+            }
+        }
+
         public static string SafeItemName(ItemData item)
         {
             if (item == null) return "物品";
@@ -179,14 +212,23 @@ namespace ZedZone.FarmAreaTools
             catch { return 0f; }
         }
 
+        /// <summary>
+        /// 手持物分类。道具槽（holdingItemData：种子/含水容器/肥料）优先——槽里有任何道具时
+        /// 只按道具判断；道具槽为空才看武器槽（meleeWeapon：铁质柴刀等农具）。
+        /// </summary>
         public static FarmHeldKind GetHeldKind()
         {
-            var item = HeldItem;
-            if (item == null) return FarmHeldKind.None;
-            if (IsHoe(item)) return FarmHeldKind.Hoe;
-            if (IsSeed(item)) return FarmHeldKind.Seed;
-            if (IsFertilizer(item)) return FarmHeldKind.Fertilizer;
-            if (IsWaterContainer(item)) return FarmHeldKind.Water;
+            var prop = HeldItem;
+            if (prop != null)
+            {
+                if (IsHoe(prop)) return FarmHeldKind.Hoe;
+                if (IsSeed(prop)) return FarmHeldKind.Seed;
+                if (IsFertilizer(prop)) return FarmHeldKind.Fertilizer;
+                if (IsWaterContainer(prop)) return FarmHeldKind.Water;
+                return FarmHeldKind.None;
+            }
+            var w = WeaponHeldItem;
+            if (w != null && IsHoe(w)) return FarmHeldKind.Hoe;
             return FarmHeldKind.None;
         }
 

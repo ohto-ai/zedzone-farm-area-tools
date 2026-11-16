@@ -83,7 +83,7 @@ namespace ZedZone.FarmAreaTools
                 HandleRangeKeys();
 
                 var kind = FarmApi.GetHeldKind();
-                var held = FarmApi.HeldItem;
+                var held = FarmApi.ActiveHeldItem;
                 int heldId = held != null ? held.itemId : 0;
                 if (heldId != _lastHeldId || kind != _lastHeldKind)
                 {

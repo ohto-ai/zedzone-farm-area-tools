@@ -98,7 +98,7 @@ namespace ZedZone.FarmAreaTools
                 Max = center + new Vector2(half, half)
             };
 
-            var held = FarmApi.HeldItem;
+            var held = FarmApi.ActiveHeldItem;
             a.HeldLabel = FarmApi.SafeItemName(held);
             if (kind == FarmHeldKind.Water && held != null)
                 a.HeldLabel += "（剩余 " + Mathf.RoundToInt(FarmApi.GetWaterVolume(held)) + "ml）";
