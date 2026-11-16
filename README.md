@@ -78,6 +78,4 @@ build.cmd -Project FarmAreaTools
 - 代码 mod 不参与联机同步；联机时其他玩家需要安装相同版本。
 - 范围操作会立即改变存档状态，建议先备份存档。
 - 附近容器补料只扫描 `NearbyStorageLocator` 能识别的容器；地面掉落物暂不自动拾取。
-- v0.1.x 的自定义「锄头」数据 mod 已移除：旧存档里已合成/刷出的锄头（id 780001）会随数据 mod
-  下线而消失，请先把它们用掉或丢弃；部署脚本会自动清理 `Mods\MeleeWeapons\FarmHoe\`。
 - 游戏更新后若 interop 失效，删除 `BepInEx\interop\` 或重跑加载器 `install.cmd`。
