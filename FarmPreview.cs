@@ -24,6 +24,7 @@ namespace ZedZone.FarmAreaTools
         private static readonly Color Red = new Color(1f, 0.30f, 0.25f, 0.22f);
         private static readonly Color Gray = new Color(0.6f, 0.65f, 0.7f, 0.16f);
         private static readonly Color TintTarget = new Color(0.3f, 1f, 0.45f);
+        private static readonly Color TintUproot = new Color(1f, 0.62f, 0.22f);
         private static readonly Color TintOther = new Color(0.35f, 0.75f, 1f);
 
         public static void Update(FarmArea area)
@@ -122,7 +123,10 @@ namespace ZedZone.FarmAreaTools
                     catch { continue; }
                 }
                 bool target = FarmTargeting.IsTargetPot(pot, area.Kind);
-                Tint(pot, target ? TintTarget : TintOther);
+                Color tint = target ? TintTarget : TintOther;
+                if (target && area.Kind == FarmHeldKind.Hoe && FarmTargeting.IsUprootTarget(pot))
+                    tint = TintUproot;   // 秸秆：会拔除，不会收获
+                Tint(pot, tint);
             }
         }
 

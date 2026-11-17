@@ -15,6 +15,8 @@ namespace ZedZone.FarmAreaTools
         public Vector2 Max;
         public readonly List<TerrainObject_PlantingPot> Pots = new List<TerrainObject_PlantingPot>();
         public int TargetCount;
+        /// <summary>农具动作中可拔除的秸秆数量（TargetCount 的子集）。</summary>
+        public int UprootCount;
         public bool HasMaterial;
         public string MissingReason = "";
         public string HeldLabel = "";
@@ -117,6 +119,7 @@ namespace ZedZone.FarmAreaTools
             }
 
             a.TargetCount = CountTargets(a);
+            if (kind == FarmHeldKind.Hoe) a.UprootCount = CountUprootTargets(a);
             FarmMaterials.CheckMaterial(a.Kind, out bool has, out string why);
             a.HasMaterial = has;
             a.MissingReason = why;
@@ -150,6 +153,24 @@ namespace ZedZone.FarmAreaTools
             return n;
         }
 
+        private static int CountUprootTargets(FarmArea area)
+        {
+            if (area == null) return 0;
+            int n = 0;
+            foreach (var pot in area.Pots)
+                if (IsUprootTarget(pot)) n++;
+            return n;
+        }
+
+        /// <summary>秸秆（收获后留下的枯萎残株）——只有这种状态允许拔除。</summary>
+        public static bool IsUprootTarget(TerrainObject_PlantingPot pot)
+        {
+            var info = FarmApi.GetHoverInfo(pot);
+            if (info == null) return false;
+            try { return info.state == TerrainObject_PlantingPot.PotHoverState.Stubble; }
+            catch { return false; }
+        }
+
         public static bool IsTargetPot(TerrainObject_PlantingPot pot, FarmHeldKind kind)
         {
             var info = FarmApi.GetHoverInfo(pot);
@@ -162,7 +183,9 @@ namespace ZedZone.FarmAreaTools
                 switch (kind)
                 {
                     case FarmHeldKind.Hoe:
-                        return state == TerrainObject_PlantingPot.PotHoverState.Mature;
+                        // 成熟可收获；秸秆（枯萎残株）可拔除。Growing 未成熟，绝不算目标。
+                        return state == TerrainObject_PlantingPot.PotHoverState.Mature
+                               || state == TerrainObject_PlantingPot.PotHoverState.Stubble;
                     case FarmHeldKind.Seed:
                         return state == TerrainObject_PlantingPot.PotHoverState.Empty;
                     case FarmHeldKind.Water:

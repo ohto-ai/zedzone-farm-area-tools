@@ -8,6 +8,8 @@ namespace ZedZone.FarmAreaTools
     {
         public string Kind = "";
         public int Success;
+        /// <summary>农具动作中拔除的秸秆（枯萎残株）数量。</summary>
+        public int Uprooted;
         public int Skipped;
         public int Failed;
         public int PulledSeeds;
@@ -16,7 +18,7 @@ namespace ZedZone.FarmAreaTools
         public string MissingReason = "";
         public string Message = "";
 
-        public bool AnyAttempt => Success + Skipped + Failed > 0;
+        public bool AnyAttempt => Success + Uprooted + Skipped + Failed > 0;
     }
 
     /// <summary>
@@ -37,7 +39,7 @@ namespace ZedZone.FarmAreaTools
             }
         }
 
-        // ------------------------------------------------------------ 收获（锄头）
+        // ------------------------------------------------------------ 收获 / 拔除秸秆（锄头）
 
         public static FarmActionResult Harvest(FarmArea area)
         {
@@ -46,11 +48,35 @@ namespace ZedZone.FarmAreaTools
             {
                 var info = FarmApi.GetHoverInfo(pot);
                 if (info == null) continue;
+                bool mature;
+                bool stubble;
                 try
                 {
-                    if (info.state != TerrainObject_PlantingPot.PotHoverState.Mature) continue;
+                    var st = info.state;
+                    mature = st == TerrainObject_PlantingPot.PotHoverState.Mature;
+                    stubble = st == TerrainObject_PlantingPot.PotHoverState.Stubble;
                 }
                 catch { continue; }
+
+                // 枯萎秸秆：只拔除 Stubble。Growing（未成熟）与 Mature（待收获）都不会走到这里。
+                if (stubble)
+                {
+                    try
+                    {
+                        pot.UprootStubble(null);
+                        var after = FarmApi.GetHoverInfo(pot);
+                        bool changed = after == null
+                                       || after.state != TerrainObject_PlantingPot.PotHoverState.Stubble;
+                        if (changed) r.Uprooted++; else r.Skipped++;
+                    }
+                    catch (Exception ex)
+                    {
+                        r.Failed++;
+                        FarmApi.LogOnce("Uproot", "范围拔除秸秆失败: " + ex.Message);
+                    }
+                    continue;
+                }
+                if (!mature) continue;
 
                 int beforeCount = 0;
                 try { beforeCount = info.harvestDone; } catch { }
@@ -69,7 +95,7 @@ namespace ZedZone.FarmAreaTools
                     FarmApi.LogOnce("Harvest", "范围收获失败: " + ex.Message);
                 }
             }
-            if (!r.AnyAttempt) r.MissingReason = "范围内没有成熟作物";
+            if (!r.AnyAttempt) r.MissingReason = "范围内没有成熟作物或待拔除秸秆";
             r.Message = BuildMessage(r);
             return r;
         }
@@ -278,9 +304,20 @@ namespace ZedZone.FarmAreaTools
         private static string BuildMessage(FarmActionResult r)
         {
             var sb = new StringBuilder();
-            sb.Append(r.Kind).Append(' ').Append(r.Success);
-            if (r.Kind == "收获") sb.Append(" 株");
-            else sb.Append(" 盆");
+            if (r.Kind == "收获")
+            {
+                bool wroteHarvest = r.Success > 0 || r.Uprooted == 0;
+                if (wroteHarvest) sb.Append("收获 ").Append(r.Success).Append(" 株");
+                if (r.Uprooted > 0)
+                {
+                    if (wroteHarvest) sb.Append("，");
+                    sb.Append("拔除秸秆 ").Append(r.Uprooted).Append(" 处");
+                }
+            }
+            else
+            {
+                sb.Append(r.Kind).Append(' ').Append(r.Success).Append(" 盆");
+            }
 
             if (r.Skipped > 0) sb.Append("，跳过 ").Append(r.Skipped);
             if (r.Failed > 0) sb.Append("，失败 ").Append(r.Failed);

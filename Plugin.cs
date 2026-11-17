@@ -15,7 +15,7 @@ namespace ZedZone.FarmAreaTools
     /// 把单盆操作扩展到鼠标为中心的 1×1–5×5 区域；+ / - 调整范围。
     /// 不拦截原版 F 交互（原版单盆操作照常可用），也不新增任何游戏物品。
     /// </summary>
-    [BepInPlugin("zedzone.farmareatools", "Farm Area Tools", "0.2.0")]
+    [BepInPlugin("zedzone.farmareatools", "Farm Area Tools", "0.3.0")]
     public class Plugin : BasePlugin
     {
         internal static new ManualLogSource Log;

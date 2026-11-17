@@ -49,8 +49,19 @@ namespace ZedZone.FarmAreaTools
             }
 
             string txt = "范围 " + area.Side + "×" + area.Side + "（+/- 调整 · R 执行）"
-                         + "  ｜  手持：" + area.HeldLabel
-                         + "  ｜  " + verb + " " + area.TargetCount;
+                         + "  ｜  手持：" + area.HeldLabel;
+
+            if (area.Kind == FarmHeldKind.Hoe)
+            {
+                int harvest = Mathf.Max(0, area.TargetCount - area.UprootCount);
+                txt += "  ｜  可收获 " + harvest;
+                if (area.UprootCount > 0)
+                    txt += " · 可拔除秸秆 " + area.UprootCount;
+            }
+            else
+            {
+                txt += "  ｜  " + verb + " " + area.TargetCount;
+            }
             if (area.TargetCount > 0 && !area.HasMaterial)
                 txt += "（缺材料）";
             if (!string.IsNullOrEmpty(area.MissingReason))
